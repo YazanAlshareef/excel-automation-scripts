@@ -9,7 +9,11 @@ from openpyxl import load_workbook
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import dedupe_rows, highlight_anomalies, merge_workbooks, pivot_summary, validate_columns  # noqa: E402
+import dedupe_rows  # noqa: E402
+import highlight_anomalies  # noqa: E402
+import merge_workbooks  # noqa: E402
+import pivot_summary  # noqa: E402
+import validate_columns  # noqa: E402
 
 SCRIPTS = ["merge_workbooks", "dedupe_rows", "validate_columns", "pivot_summary", "highlight_anomalies"]
 
