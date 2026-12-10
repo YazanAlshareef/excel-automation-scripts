@@ -96,7 +96,7 @@ No test failed on the final run, but I ran into a few things and designed around
 - IQR flags unusual values, not wrong ones.
 - Dedupe compares exact values, so `Pen` and `pen ` are different.
 - Not tested on `.xls`, password-protected files or very large files. I never opened the outputs in desktop Excel; I checked the yellow fill by reading it back with openpyxl in a test.
-- Tests passed locally (20 tests, Python 3.12, pandas 3.0.5, openpyxl 3.1.5). The GitHub Actions workflow runs the same `pytest` on Ubuntu and Windows, but I have not seen its result yet.
+- Tests passed locally (27 tests, Python 3.12, pandas 3.0.5, openpyxl 3.1.5). The GitHub Actions workflow runs the same `pytest` on Ubuntu and Windows.
 
 See [WALKTHROUGH.md](WALKTHROUGH.md) for what each file does.
 
