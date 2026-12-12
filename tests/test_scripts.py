@@ -152,3 +152,14 @@ def test_pivot_refuses_output_equal_to_input(book, capsys):
     assert pivot_summary.main([p, "-o", p, "--index", "cat", "--values", "n"]) == 2
     assert "same as an input" in capsys.readouterr().err
     assert len(pd.read_excel(book)) == 8
+
+
+def test_missing_output_folder_exits_2_without_traceback(book, tmp_path, capsys):
+    p, out = str(book), str(tmp_path / "no_such_dir" / "o.xlsx")
+    assert merge_workbooks.main([p, "-o", out]) == 2
+    assert dedupe_rows.main([p, "-o", out]) == 2
+    assert pivot_summary.main([p, "-o", out, "--index", "cat", "--values", "n"]) == 2
+    assert highlight_anomalies.main([p, "-o", out, "--column", "n"]) == 2
+    err = capsys.readouterr().err
+    assert err.count("output folder does not exist") == 4
+    assert not (tmp_path / "no_such_dir").exists()

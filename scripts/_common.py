@@ -1,4 +1,4 @@
-"""Tiny helper shared by the scripts."""
+"""Small helpers shared by the scripts."""
 import argparse
 from pathlib import Path
 
@@ -14,3 +14,17 @@ def existing_file(path):
     except Exception as e:
         raise argparse.ArgumentTypeError(f"cannot read {path} as an Excel workbook: {e}")
     return path
+
+
+def output_problem(output, inputs):
+    """Return an error message if -o cannot be used, else None.
+
+    Refuses an output that is one of the inputs (it would overwrite the source) and an output
+    whose folder does not exist (pandas and openpyxl would fail with a traceback).
+    """
+    out = Path(output).resolve()
+    if out in {Path(p).resolve() for p in inputs}:
+        return "output path is the same as an input file; pick a different -o"
+    if not out.parent.is_dir():
+        return f"output folder does not exist: {out.parent}"
+    return None

@@ -1,12 +1,11 @@
 """Highlight outliers in a numeric column (IQR rule) with a yellow fill."""
 import argparse
 import sys
-from pathlib import Path
 
 import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.styles import PatternFill
-from _common import existing_file
+from _common import existing_file, output_problem
 
 YELLOW = PatternFill("solid", fgColor="FFFF00")
 
@@ -25,8 +24,9 @@ def main(argv=None):
     ap.add_argument("--column", required=True, help="numeric column to check")
     ap.add_argument("--k", type=float, default=1.5, help="IQR multiplier (default 1.5)")
     args = ap.parse_args(argv)
-    if Path(args.output).resolve() in {Path(p).resolve() for p in [args.input]}:
-        print("error: output path is the same as an input file; pick a different -o", file=sys.stderr)
+    problem = output_problem(args.output, [args.input])
+    if problem:
+        print(f"error: {problem}", file=sys.stderr)
         return 2
     df = pd.read_excel(args.input)
     if args.column not in df.columns:
