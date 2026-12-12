@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-from _common import existing_file
+from _common import existing_file, output_problem
 
 
 def merge(paths):
@@ -30,8 +30,9 @@ def main(argv=None):
     ap.add_argument("inputs", nargs="+", type=existing_file, help="input .xlsx files")
     ap.add_argument("-o", "--output", required=True, help="output .xlsx file")
     args = ap.parse_args(argv)
-    if Path(args.output).resolve() in {Path(p).resolve() for p in args.inputs}:
-        print("error: output path is the same as an input file; pick a different -o", file=sys.stderr)
+    problem = output_problem(args.output, args.inputs)
+    if problem:
+        print(f"error: {problem}", file=sys.stderr)
         return 2
     try:
         out = merge(args.inputs)
