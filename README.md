@@ -90,13 +90,14 @@ No test failed on the final run, but I ran into a few things and designed around
 ## Limits
 
 - Only the first sheet of each workbook is read, and the highlighter edits that same sheet.
+- The header must be on row 1. A sheet with title rows above the header usually fails with `unknown column` (exit 2). If a title row happens to contain the column name, the script runs, reads the real header as a data row (not a number, so skipped) and still fills the right cells; I checked that by hand once. Blank rows inside the data are fine: pandas keeps them, so the row numbers still line up. The blank-row case and the title-row failure have tests.
 - Everything loads into memory. Fine for thousands of rows, untested beyond that.
 - openpyxl keeps cell styles when it re-saves, but charts, images and some other features can be lost.
 - `merge_workbooks.py` writes text starting with `=` back as an Excel formula, so only merge files you trust.
 - IQR flags unusual values, not wrong ones.
 - Dedupe compares exact values, so `Pen` and `pen ` are different.
 - Not tested on `.xls`, password-protected files or very large files. I never opened the outputs in desktop Excel; I checked the yellow fill by reading it back with openpyxl in a test.
-- Tests passed locally (28 tests, Python 3.12, pandas 3.0.5, openpyxl 3.1.5). The GitHub Actions workflow runs the same `pytest` on Ubuntu and Windows.
+- Tests passed locally (30 tests, Python 3.12, pandas 3.0.5, openpyxl 3.1.5). The GitHub Actions workflow runs the same `pytest` on Ubuntu and Windows. `requirements.txt` allows the next minor versions but not the next major ones (pandas 4, openpyxl 4, pytest 10), which have not been tried.
 
 See [WALKTHROUGH.md](WALKTHROUGH.md) for what each file does.
 

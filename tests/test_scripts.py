@@ -163,3 +163,30 @@ def test_missing_output_folder_exits_2_without_traceback(book, tmp_path, capsys)
     err = capsys.readouterr().err
     assert err.count("output folder does not exist") == 4
     assert not (tmp_path / "no_such_dir").exists()
+
+
+def _sheet(path, rows):
+    from openpyxl import Workbook
+    wb = Workbook()
+    for r in rows:
+        wb.active.append(r)
+    wb.save(path)
+
+
+def test_highlight_row_numbers_with_a_blank_row_inside_the_data(tmp_path):
+    vals = [10, 11, 12, 10, 11, 12, 10, 11, 999, 12]
+    rows = [["item", "amount"]] + [[f"x{k}", v] for k, v in enumerate(vals)]
+    rows.insert(4, [])  # blank Excel row 5
+    src, out = tmp_path / "gap.xlsx", tmp_path / "o.xlsx"
+    _sheet(src, rows)
+    assert highlight_anomalies.main([str(src), "-o", str(out), "--column", "amount"]) == 0
+    ws = load_workbook(out).active
+    filled = [c.coordinate for row in ws.iter_rows() for c in row if c.fill.fgColor.rgb == "00FFFF00"]
+    assert filled == ["B11"] and ws["B11"].value == 999  # pandas keeps the blank row, so +2 still lines up
+
+
+def test_highlight_with_title_rows_above_header_fails_cleanly(tmp_path, capsys):
+    src = tmp_path / "title.xlsx"
+    _sheet(src, [["Sales report"], [], ["item", "amount"], ["a", 1], ["b", 2]])
+    assert highlight_anomalies.main([str(src), "-o", str(tmp_path / "o.xlsx"), "--column", "amount"]) == 2
+    assert "unknown column" in capsys.readouterr().err
