@@ -190,3 +190,75 @@ def test_highlight_with_title_rows_above_header_fails_cleanly(tmp_path, capsys):
     _sheet(src, [["Sales report"], [], ["item", "amount"], ["a", 1], ["b", 2]])
     assert highlight_anomalies.main([str(src), "-o", str(tmp_path / "o.xlsx"), "--column", "amount"]) == 2
     assert "unknown column" in capsys.readouterr().err
+
+
+def test_pivot_columns_spreads_values_with_totals(tmp_path):
+    p = tmp_path / "r.xlsx"
+    pd.DataFrame({
+        "cat": ["a", "a", "b", "b", "b"],
+        "reg": ["x", "y", "x", "y", "y"],
+        "n": [1, 2, 3, 4, 5],
+    }).to_excel(p, index=False)
+    out = tmp_path / "p.xlsx"
+    assert pivot_summary.main([str(p), "-o", str(out), "--index", "cat", "--values", "n", "--columns", "reg"]) == 0
+    got = pd.read_excel(out).set_index("cat")
+    assert got.loc["a"].tolist() == [1, 2, 3]
+    assert got.loc["b"].tolist() == [3, 9, 12]
+    assert got.loc["All"].tolist() == [4, 11, 15]
+
+
+@pytest.mark.parametrize("agg,expected", [
+    ("count", {"a": 3, "b": 4, "All": 7}),
+    ("min", {"a": 10, "b": 11, "All": 10}),
+    ("max", {"a": 12, "b": 500, "All": 500}),
+    ("mean", {"a": 11.33, "b": 133.25, "All": 81.0}),
+])
+def test_pivot_other_aggregations(book, tmp_path, agg, expected):
+    out = tmp_path / f"{agg}.xlsx"
+    assert pivot_summary.main([str(book), "-o", str(out), "--index", "cat", "--values", "n", "--agg", agg]) == 0
+    got = pd.read_excel(out)
+    assert dict(zip(got["cat"], got["n"])) == expected  # blank cat row is left out, see README
+
+
+def _filled_rows(path, col=1):
+    ws = load_workbook(path).worksheets[0]
+    cells = next(ws.iter_cols(min_col=col, max_col=col))
+    return [c.row for c in cells if c.fill.fgColor.rgb == "00FFFF00"]
+
+
+def test_highlight_k_changes_how_far_out_a_value_must_be(book, tmp_path):
+    out = tmp_path / "h.xlsx"
+    assert highlight_anomalies.main([str(book), "-o", str(out), "--column", "n", "--k", "0"]) == 0
+    assert _filled_rows(out, col=3) == [2, 6, 9]  # 10, 10 (below Q1) and 500
+    assert highlight_anomalies.main([str(book), "-o", str(out), "--column", "n", "--k", "100"]) == 0
+    assert _filled_rows(out, col=3) == [9]
+
+
+def test_highlight_skips_empty_cells_and_keeps_row_numbers(tmp_path):
+    p = tmp_path / "g.xlsx"
+    pd.DataFrame({"n": [10, None, 11, 12, None, 10, 11, 500]}).to_excel(p, index=False)
+    out = tmp_path / "gh.xlsx"
+    assert highlight_anomalies.main([str(p), "-o", str(out), "--column", "n"]) == 0
+    assert _filled_rows(out) == [9]
+
+
+def test_header_only_workbook(tmp_path, capsys):
+    p = tmp_path / "e.xlsx"
+    pd.DataFrame({"a": [], "b": []}).to_excel(p, index=False)
+    assert dedupe_rows.main([str(p), "-o", str(tmp_path / "d.xlsx")]) == 0
+    assert "0 rows in" in capsys.readouterr().out
+    assert validate_columns.main([str(p), "--required", "a"]) == 0
+    assert merge_workbooks.main([str(p), str(p), "-o", str(tmp_path / "m.xlsx")]) == 0
+    assert highlight_anomalies.main([str(p), "-o", str(tmp_path / "h.xlsx"), "--column", "a"]) == 2
+    assert "no numeric values" in capsys.readouterr().err
+
+
+def test_merge_reads_only_the_first_sheet(book, tmp_path):
+    multi = tmp_path / "multi.xlsx"
+    with pd.ExcelWriter(multi) as w:
+        pd.DataFrame({"id": [1, 2]}).to_excel(w, sheet_name="first", index=False)
+        pd.DataFrame({"id": [9, 9, 9]}).to_excel(w, sheet_name="second", index=False)
+    out = tmp_path / "m.xlsx"
+    assert merge_workbooks.main([str(multi), str(book), "-o", str(out)]) == 0
+    counts = pd.read_excel(out)["source_file"].value_counts().to_dict()
+    assert counts == {"in.xlsx": 8, "multi.xlsx": 2}
