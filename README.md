@@ -44,6 +44,8 @@ python scripts/merge_workbooks.py sample_input/sales_north.xlsx sample_input/sal
 python -m pytest -q
 ```
 
+CI also runs `mypy` (settings in `mypy.ini`) with `pandas-stubs` and `types-openpyxl`, on the Ubuntu job only.
+
 ## The scripts
 
 All of them take `--help`. Output paths must differ from input paths; the scripts refuse to overwrite their own input.
