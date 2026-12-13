@@ -70,7 +70,7 @@ def test_pivot_values(book, tmp_path):
 def test_highlight_marks_only_outlier(book, tmp_path):
     out = tmp_path / "h.xlsx"
     assert highlight_anomalies.main([str(book), "-o", str(out), "--column", "n"]) == 0
-    ws = load_workbook(out).active
+    ws = load_workbook(out).worksheets[0]
     filled = [c.row for row in ws.iter_rows() for c in row if c.fill.fgColor.rgb == "00FFFF00"]
     assert filled == [9]  # the 500, Excel row 9
     assert highlight_anomalies.main([str(book), "-o", str(out), "--column", "nope"]) == 2
@@ -168,8 +168,9 @@ def test_missing_output_folder_exits_2_without_traceback(book, tmp_path, capsys)
 def _sheet(path, rows):
     from openpyxl import Workbook
     wb = Workbook()
+    ws = wb.worksheets[0]
     for r in rows:
-        wb.active.append(r)
+        ws.append(r)
     wb.save(path)
 
 
@@ -180,7 +181,7 @@ def test_highlight_row_numbers_with_a_blank_row_inside_the_data(tmp_path):
     src, out = tmp_path / "gap.xlsx", tmp_path / "o.xlsx"
     _sheet(src, rows)
     assert highlight_anomalies.main([str(src), "-o", str(out), "--column", "amount"]) == 0
-    ws = load_workbook(out).active
+    ws = load_workbook(out).worksheets[0]
     filled = [c.coordinate for row in ws.iter_rows() for c in row if c.fill.fgColor.rgb == "00FFFF00"]
     assert filled == ["B11"] and ws["B11"].value == 999  # pandas keeps the blank row, so +2 still lines up
 
@@ -202,9 +203,9 @@ def test_pivot_columns_spreads_values_with_totals(tmp_path):
     out = tmp_path / "p.xlsx"
     assert pivot_summary.main([str(p), "-o", str(out), "--index", "cat", "--values", "n", "--columns", "reg"]) == 0
     got = pd.read_excel(out).set_index("cat")
-    assert got.loc["a"].tolist() == [1, 2, 3]
-    assert got.loc["b"].tolist() == [3, 9, 12]
-    assert got.loc["All"].tolist() == [4, 11, 15]
+    assert list(got.loc["a"]) == [1, 2, 3]
+    assert list(got.loc["b"]) == [3, 9, 12]
+    assert list(got.loc["All"]) == [4, 11, 15]
 
 
 @pytest.mark.parametrize("agg,expected", [
