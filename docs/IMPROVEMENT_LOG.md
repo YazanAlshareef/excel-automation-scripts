@@ -44,3 +44,14 @@ Architecture and sequence diagrams are in `docs/diagrams/` (components.md, highl
 ### Status
 
 All branches are local. Nothing is pushed or merged. They wait for the owner's approval.
+
+## 2026-12-13, status update
+
+The "Status", "Not verified" and "Diagrams" lines above are out of date. Checked against main (7fee7e2):
+
+- The three cycle-1 branches are merged: pivot overwrite guard (e9af2e7), bad Excel input (0b7c54c) and the `source_file` clash (3d78f83). They were tested together after merging: the full suite passes on main.
+- The diagrams are on main in docs/diagrams/ (141f298) and linked from the README; there is no docs/diagrams branch on GitHub.
+- Backlog items 1 to 5 are done (pull requests #5 to #7, #3 for the README CI line).
+- CI runs the tests on Ubuntu and Windows, with ruff, and mypy on the Ubuntu job (#1, #8). Error printing and missing-column checks share helpers in scripts/_common.py (#9).
+- 40 tests pass on main.
+- Still not tried: password-protected files and symlinked paths.
