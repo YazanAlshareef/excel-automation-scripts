@@ -3,7 +3,7 @@ import argparse
 import sys
 
 import pandas as pd
-from _common import existing_file, output_problem
+from _common import existing_file, fail, missing_columns, output_problem
 
 
 def dedupe(df, keys=None):
@@ -18,14 +18,11 @@ def main(argv=None):
     args = ap.parse_args(argv)
     problem = output_problem(args.output, [args.input])
     if problem:
-        print(f"error: {problem}", file=sys.stderr)
-        return 2
+        return fail(problem)
     df = pd.read_excel(args.input)
-    if args.keys:
-        missing = [k for k in args.keys if k not in df.columns]
-        if missing:
-            print(f"error: unknown column(s): {', '.join(missing)}", file=sys.stderr)
-            return 2
+    missing = missing_columns(df, args.keys or [])
+    if missing:
+        return fail(f"unknown column(s): {', '.join(missing)}")
     out = dedupe(df, args.keys)
     out.to_excel(args.output, index=False)
     print(f"{len(df)} rows in, {len(df) - len(out)} duplicates removed, {len(out)} rows out -> {args.output}")

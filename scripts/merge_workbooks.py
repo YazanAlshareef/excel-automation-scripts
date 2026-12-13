@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-from _common import existing_file, output_problem
+from _common import existing_file, fail, output_problem
 
 
 def merge(paths):
@@ -32,13 +32,11 @@ def main(argv=None):
     args = ap.parse_args(argv)
     problem = output_problem(args.output, args.inputs)
     if problem:
-        print(f"error: {problem}", file=sys.stderr)
-        return 2
+        return fail(problem)
     try:
         out = merge(args.inputs)
     except ValueError as e:
-        print(f"error: {e}", file=sys.stderr)
-        return 2
+        return fail(str(e))
     out.to_excel(args.output, index=False)
     print(f"merged {len(args.inputs)} files -> {len(out)} rows, wrote {args.output}")
     return 0

@@ -1,5 +1,6 @@
 """Small helpers shared by the scripts."""
 import argparse
+import sys
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -28,3 +29,14 @@ def output_problem(output, inputs):
     if not out.parent.is_dir():
         return f"output folder does not exist: {out.parent}"
     return None
+
+
+def fail(message):
+    """Print `error: <message>` to stderr and return exit code 2 (bad usage or input)."""
+    print(f"error: {message}", file=sys.stderr)
+    return 2
+
+
+def missing_columns(df, names):
+    """The names (in the order given) that are not columns of df."""
+    return [n for n in names if n not in df.columns]
