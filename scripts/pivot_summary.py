@@ -3,7 +3,7 @@ import argparse
 import sys
 
 import pandas as pd
-from _common import existing_file, output_problem
+from _common import existing_file, fail, missing_columns, output_problem
 
 
 def pivot(df, index, values, columns=None, agg="sum"):
@@ -21,19 +21,15 @@ def main(argv=None):
     args = ap.parse_args(argv)
     problem = output_problem(args.output, [args.input])
     if problem:
-        print(f"error: {problem}", file=sys.stderr)
-        return 2
+        return fail(problem)
     df = pd.read_excel(args.input)
-    need = [c for c in (args.index, args.values, args.columns) if c]
-    missing = [c for c in need if c not in df.columns]
+    missing = missing_columns(df, [c for c in (args.index, args.values, args.columns) if c])
     if missing:
-        print(f"error: unknown column(s): {', '.join(missing)}", file=sys.stderr)
-        return 2
+        return fail(f"unknown column(s): {', '.join(missing)}")
     try:
         table = pivot(df, args.index, args.values, args.columns, args.agg).round(2)
     except (TypeError, ValueError, pd.errors.DataError) as e:
-        print(f"error: cannot apply '{args.agg}' to column '{args.values}' (is it numeric?): {e}", file=sys.stderr)
-        return 2
+        return fail(f"cannot apply '{args.agg}' to column '{args.values}' (is it numeric?): {e}")
     table.to_excel(args.output)
     print(table.to_string())
     print(f"wrote {args.output}")

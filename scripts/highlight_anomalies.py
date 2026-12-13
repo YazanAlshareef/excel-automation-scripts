@@ -5,7 +5,7 @@ import sys
 import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.styles import PatternFill
-from _common import existing_file, output_problem
+from _common import existing_file, fail, output_problem
 
 YELLOW = PatternFill("solid", fgColor="FFFF00")
 
@@ -26,16 +26,13 @@ def main(argv=None):
     args = ap.parse_args(argv)
     problem = output_problem(args.output, [args.input])
     if problem:
-        print(f"error: {problem}", file=sys.stderr)
-        return 2
+        return fail(problem)
     df = pd.read_excel(args.input)
     if args.column not in df.columns:
-        print(f"error: unknown column: {args.column}", file=sys.stderr)
-        return 2
+        return fail(f"unknown column: {args.column}")
     nums = pd.to_numeric(df[args.column], errors="coerce")
     if nums.notna().sum() == 0:
-        print(f"error: column '{args.column}' has no numeric values", file=sys.stderr)
-        return 2
+        return fail(f"column '{args.column}' has no numeric values")
     bad = find_outliers(nums, args.k)
     wb = load_workbook(args.input)
     ws = wb.worksheets[0]  # same sheet pd.read_excel reads

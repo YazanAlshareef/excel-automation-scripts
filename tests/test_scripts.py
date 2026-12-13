@@ -9,6 +9,7 @@ from openpyxl import load_workbook
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import _common  # noqa: E402
 import dedupe_rows  # noqa: E402
 import highlight_anomalies  # noqa: E402
 import merge_workbooks  # noqa: E402
@@ -263,3 +264,11 @@ def test_merge_reads_only_the_first_sheet(book, tmp_path):
     assert merge_workbooks.main([str(multi), str(book), "-o", str(out)]) == 0
     counts = pd.read_excel(out)["source_file"].value_counts().to_dict()
     assert counts == {"in.xlsx": 8, "multi.xlsx": 2}
+
+
+def test_common_fail_and_missing_columns(capsys):
+    assert _common.fail("bad thing") == 2
+    assert capsys.readouterr().err == "error: bad thing\n"
+    df = pd.DataFrame({"a": [1], "b": [2]})
+    assert _common.missing_columns(df, ["z", "a", "y"]) == ["z", "y"]
+    assert _common.missing_columns(df, []) == []
