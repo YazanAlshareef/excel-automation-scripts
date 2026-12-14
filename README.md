@@ -34,6 +34,14 @@ $ python scripts/highlight_anomalies.py sample_output/deduped.xlsx -o sample_out
 
 Before and after for the outlier: order 1003 has `units` = 900 in the merged file, and `highlighted.xlsx` has that one cell filled yellow. The 900 is also why Notebook shows 911 for North in the pivot. The full unedited terminal log is in [sample_output/real_run.txt](sample_output/real_run.txt).
 
+## At a glance
+
+![How excel-automation-scripts fits together (animated)](docs/assets/hero.svg)
+
+![The sample outputs: the highlighted cell and the pivot.](docs/assets/results.svg)
+
+*The sample outputs: the highlighted cell and the pivot. Synthetic sales data. Both images are SVG; PNG copies are in `docs/assets/`.*
+
 ## Quick start
 
 ```bash
