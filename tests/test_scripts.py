@@ -272,3 +272,100 @@ def test_common_fail_and_missing_columns(capsys):
     df = pd.DataFrame({"a": [1], "b": [2]})
     assert _common.missing_columns(df, ["z", "a", "y"]) == ["z", "y"]
     assert _common.missing_columns(df, []) == []
+
+
+# --- untrusted input -------------------------------------------------------------------------
+
+
+def hostile_book(path):
+    """A workbook whose text cells start with "=" and "@" (stored as strings, not formulas)."""
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.worksheets[0]
+    ws.append(["name", "n"])
+    ws.append(['=HYPERLINK("http://example.invalid","x")', 1])
+    ws.append(["=1+1", 2])
+    ws.append(["safe", 3])
+    for row in ws.iter_rows(min_row=2, max_col=1):
+        row[0].data_type = "s"
+    wb.save(path)
+
+
+def formula_cells(path):
+    ws = load_workbook(path).worksheets[0]
+    return [c.coordinate for row in ws.iter_rows() for c in row if c.data_type == "f"]
+
+
+def test_hostile_input_really_is_text(tmp_path):
+    p = tmp_path / "h.xlsx"
+    hostile_book(p)
+    assert formula_cells(p) == []
+    assert pd.read_excel(p)["name"].tolist()[1] == "=1+1"
+
+
+def test_dedupe_keeps_formula_text_as_text(tmp_path):
+    src, out = tmp_path / "h.xlsx", tmp_path / "o.xlsx"
+    hostile_book(src)
+    assert dedupe_rows.main([str(src), "-o", str(out)]) == 0
+    assert formula_cells(out) == []
+    assert pd.read_excel(out)["name"].tolist() == ['=HYPERLINK("http://example.invalid","x")', "=1+1", "safe"]
+
+
+def test_merge_keeps_formula_text_as_text(tmp_path):
+    src, out = tmp_path / "h.xlsx", tmp_path / "o.xlsx"
+    hostile_book(src)
+    assert merge_workbooks.main([str(src), "-o", str(out)]) == 0
+    assert formula_cells(out) == []
+    assert pd.read_excel(out)["name"].tolist()[1] == "=1+1"
+
+
+def test_pivot_keeps_formula_text_as_text(tmp_path):
+    src, out = tmp_path / "h.xlsx", tmp_path / "o.xlsx"
+    hostile_book(src)
+    assert pivot_summary.main([str(src), "-o", str(out), "--index", "name", "--values", "n"]) == 0
+    assert formula_cells(out) == []
+
+
+def test_archive_too_large_is_refused(tmp_path, monkeypatch, capsys):
+    p = tmp_path / "big.xlsx"
+    pd.DataFrame({"a": range(500)}).to_excel(p, index=False)
+    monkeypatch.setattr(_common, "MAX_UNPACKED_BYTES", 1000)
+    with pytest.raises(SystemExit) as e:
+        dedupe_rows.main([str(p), "-o", str(tmp_path / "o.xlsx")])
+    assert e.value.code == 2
+    assert "expand" in capsys.readouterr().err
+
+
+def test_zip_with_too_many_entries_is_refused(tmp_path, monkeypatch):
+    p = tmp_path / "many.xlsx"
+    pd.DataFrame({"a": [1]}).to_excel(p, index=False)
+    monkeypatch.setattr(_common, "MAX_ENTRIES", 2)
+    assert "too many entries" in _common.archive_problem(p)
+
+
+def test_file_over_size_limit_is_refused(tmp_path, monkeypatch):
+    p = tmp_path / "x.xlsx"
+    pd.DataFrame({"a": [1]}).to_excel(p, index=False)
+    monkeypatch.setattr(_common, "MAX_FILE_BYTES", 10)
+    assert "larger than" in _common.archive_problem(p)
+
+
+def test_real_compressed_bomb_is_refused(tmp_path):
+    """600 MB of zeros compresses to well under 1 MB; the check reads only the zip index."""
+    import zipfile
+
+    p = tmp_path / "bomb.xlsx"
+    with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED) as z:
+        with z.open("xl/big.bin", "w", force_zip64=True) as f:
+            chunk = bytes(1 << 20)
+            for _ in range(600):
+                f.write(chunk)
+    assert p.stat().st_size < 5 * 2**20
+    assert "expand" in _common.archive_problem(p)
+
+
+def test_non_zip_file_is_refused(tmp_path):
+    p = tmp_path / "fake.xlsx"
+    p.write_text("not a workbook")
+    assert _common.archive_problem(p) == "not a valid .xlsx (zip) file"

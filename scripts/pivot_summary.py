@@ -3,7 +3,7 @@ import argparse
 import sys
 
 import pandas as pd
-from _common import existing_file, fail, missing_columns, output_problem
+from _common import write_excel, existing_file, fail, missing_columns, output_problem
 
 
 def pivot(df, index, values, columns=None, agg="sum"):
@@ -30,7 +30,7 @@ def main(argv=None):
         table = pivot(df, args.index, args.values, args.columns, args.agg).round(2)
     except (TypeError, ValueError, pd.errors.DataError) as e:
         return fail(f"cannot apply '{args.agg}' to column '{args.values}' (is it numeric?): {e}")
-    table.to_excel(args.output)
+    write_excel(table, args.output)
     print(table.to_string())
     print(f"wrote {args.output}")
     return 0

@@ -3,15 +3,14 @@
 A `source_file` column records which file each row came from.
 An input that already has a `source_file` column is refused (exit 2).
 
-WARNING: text cells starting with "=" are written back as Excel formulas.
-Only merge workbooks you trust; a malicious file could plant formulas.
+Text cells that start with "=" are kept as text, never written back as formulas.
 """
 import argparse
 import sys
 from pathlib import Path
 
 import pandas as pd
-from _common import existing_file, fail, output_problem
+from _common import write_excel, existing_file, fail, output_problem
 
 
 def merge(paths):
@@ -37,7 +36,7 @@ def main(argv=None):
         out = merge(args.inputs)
     except ValueError as e:
         return fail(str(e))
-    out.to_excel(args.output, index=False)
+    write_excel(out, args.output, index=False)
     print(f"merged {len(args.inputs)} files -> {len(out)} rows, wrote {args.output}")
     return 0
 
