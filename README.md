@@ -103,11 +103,11 @@ No test failed on the final run, but I ran into a few things and designed around
 - The header must be on row 1. A sheet with title rows above the header usually fails with `unknown column` (exit 2). If a title row happens to contain the column name, the script runs, reads the real header as a data row (not a number, so skipped) and still fills the right cells; I checked that by hand once. Blank rows inside the data are fine: pandas keeps them, so the row numbers still line up. The blank-row case and the title-row failure have tests.
 - Everything loads into memory. Fine for thousands of rows, untested beyond that.
 - openpyxl keeps cell styles when it re-saves, but charts, images and some other features can be lost.
-- `merge_workbooks.py` writes text starting with `=` back as an Excel formula, so only merge files you trust.
+- **Untrusted workbooks.** Text cells that start with `=` are written back as text, never as live formulas (`merge_workbooks.py`, `dedupe_rows.py`, `pivot_summary.py`), so a hostile cell like `=HYPERLINK(...)` stays inert. `highlight_anomalies.py` re-saves your own file, so formulas you already had in it are kept as they are. Inputs are refused before opening if the file is over 100 MB, holds over 5000 archive entries, or would expand past 500 MB (zip bombs); the check reads only the zip index. These are sanity limits, not a sandbox: only run the scripts on files you would open in Excel.
 - IQR flags unusual values, not wrong ones.
 - Dedupe compares exact values, so `Pen` and `pen ` are different.
 - Not tested on `.xls`, password-protected files or very large files. I never opened the outputs in desktop Excel; I checked the yellow fill by reading it back with openpyxl in a test.
-- Tests passed locally (40 tests, Python 3.13, pandas 3.1.2, openpyxl 3.1.5; earlier 30 tests on Python 3.12, pandas 3.0.5). The GitHub Actions workflow runs the same `pytest` on Ubuntu and Windows. `requirements.txt` allows the next minor versions but not the next major ones (pandas 4, openpyxl 4, pytest 10), which have not been tried.
+- Tests passed locally (49 tests, Python 3.13, pandas 3.1.2, openpyxl 3.1.5; earlier 30 tests on Python 3.12, pandas 3.0.5). The GitHub Actions workflow runs the same `pytest` on Ubuntu and Windows. `requirements.txt` allows the next minor versions but not the next major ones (pandas 4, openpyxl 4, pytest 10), which have not been tried.
 
 See [WALKTHROUGH.md](WALKTHROUGH.md) for what each file does.
 

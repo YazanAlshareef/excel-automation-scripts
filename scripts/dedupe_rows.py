@@ -3,7 +3,7 @@ import argparse
 import sys
 
 import pandas as pd
-from _common import existing_file, fail, missing_columns, output_problem
+from _common import write_excel, existing_file, fail, missing_columns, output_problem
 
 
 def dedupe(df, keys=None):
@@ -24,7 +24,7 @@ def main(argv=None):
     if missing:
         return fail(f"unknown column(s): {', '.join(missing)}")
     out = dedupe(df, args.keys)
-    out.to_excel(args.output, index=False)
+    write_excel(out, args.output, index=False)
     print(f"{len(df)} rows in, {len(df) - len(out)} duplicates removed, {len(out)} rows out -> {args.output}")
     return 0
 

@@ -24,4 +24,6 @@ jobs:
       - run: pip install -r requirements.txt
       - if: runner.os == 'Linux'
         run: pip install mypy==2.3.1 pandas-stubs==3.1.2.261202 types-openpyxl==3.1.5.20261204 && mypy
+      - if: runner.os == 'Linux'
+        run: pip install pip-audit==2.10.1 && pip-audit -r requirements.txt
       - run: python -m pytest -q
